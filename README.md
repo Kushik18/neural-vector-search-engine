@@ -4,7 +4,6 @@
 ![FAISS IndexFlatIP](https://img.shields.io/badge/FAISS-IndexFlatIP-orange)
 ![Model: all-MiniLM-L6-v2](https://img.shields.io/badge/Model-all--MiniLM--L6--v2-green)
 ![CPU Only](https://img.shields.io/badge/Hardware-CPU--Only-lightgrey)
-![Audit: SAFE](https://img.shields.io/badge/Audit-SAFE-brightgreen)
 
 ---
 
@@ -93,7 +92,7 @@ This allows FAISS **Inner Product** search to return exact cosine similarity sco
 
 `IndexFlatIP` performs an exhaustive scan over all vectors. For corpus sizes in this project (≤ 5,000 items per domain), this yields:
 - **Zero approximation error** (exact nearest neighbors)
-- **Sub-millisecond query latency** at this scale (verified: see §6)
+- **FAISS search under 1 ms** at this scale. Encoding the query (~30–80 ms) is the real cost per search (see §6)
 - **No training phase** needed (unlike `IndexIVFFlat` which requires `k-means` clustering)
 
 For corpora exceeding ~1M vectors, `IndexIVFFlat` (with `nlist=4096`) or `IndexHNSWFlat` would be preferred.
@@ -238,19 +237,26 @@ item_id (integer)
 - **Index built on train split ONLY** — no test data leakage
 - **Query**: each test item's text is used as the query against the train index
 - **Hit criterion**: `cosine_similarity(query, top_result) >= 0.8`
-- **Metric**: Precision@1 (Top-1 Accuracy) and Precision@3 (Top-3 Accuracy)
+- **Metric**: share of test queries whose closest train item scores ≥ 0.8 ("match rate")
 
-> **Threshold Choice**: Score ≥ 0.8 enforces genuine semantic similarity. A lenient threshold (e.g. 0.5) would inflate accuracy to ~100% because most in-domain items score above 0.5 via cosine similarity — this was verified and rejected during audit.
+> **What this measures, and what it doesn't**: there are no relevance labels in these datasets, so this is *not* retrieval accuracy. It only says how often a held-out item has a very close neighbour in the index. It doesn't check that the neighbour is the right answer for a user. A lower threshold makes the number meaningless: at 0.5 almost every query "matches".
 
 ### Measured Results
 
-| Domain | Train Size | Test Size | Top-1 Acc | Top-3 Acc | Avg Latency |
-|---|---|---|---|---|---|
-| **Jobs** | 832 | 209 | ~35.9% | ~35.9% | < 1 ms |
-| **Courses** | 2,937 | 735 | ~77.8% | ~77.8% | < 1 ms |
-| **Products** | 104 | 27 | ~77.8% | ~77.8% | < 1 ms |
+| Domain | Train Size | Test Size | Match rate (top result ≥ 0.8) | FAISS search time |
+|---|---|---|---|---|
+| **Jobs** | 832 | 209 | ~35.9% | < 1 ms |
+| **Courses** | 2,937 | 735 | ~77.8% | < 1 ms |
+| **Products** | 104 | 27 | ~77.8% | < 1 ms |
 
-> **Note on Jobs accuracy**: The Jobs domain has high lexical diversity (varied job titles, locations) — the 0.8 cosine threshold is strict, and many semantically related jobs score ~0.7–0.79. Lowering to 0.7 increases Top-1 to ~75%+. This is an expected property of the embedding space, not a defect.
+`evaluation.py` also prints a "Top-3" figure. It is always equal to the top-1 figure, because results are sorted by score: if the best result is below 0.8, the next two are too. It is left out here for that reason.
+
+> **Why Jobs is lower**: job listings vary a lot in wording (titles, locations, seniority), so fewer of them have a near-duplicate in the index. Many related jobs score 0.7–0.79.
+
+### Limitations and next steps
+
+- Add a small hand-labelled query set (query → relevant items) and report Precision@k / Recall@k, which would measure actual search quality.
+- Products has only 27 test items, so its figure moves a lot with the random split.
 
 ### Latency Breakdown
 
@@ -320,15 +326,15 @@ recommend(item_id: int, domain: str, indexes: dict, top_k: int = 5)
 | **Representation** | Sparse bag-of-words (high-dim) | Dense vector — 384 floats |
 | **Vocabulary match required** | Yes — exact token overlap | No — meaning match |
 | **Synonym handling** | ❌ Blind | ✅ Native |
-| **Cross-lingual** | ❌ Not supported | ✅ Partial (via multilingual variant) |
+| **Cross-lingual** | ❌ Not supported | ❌ Not with this model (English-only); a multilingual model would add it |
 | **Index size** | Small (inverted index) | 7 MB for 4,844 items |
 | **Query time** | < 1 ms | ~30–80 ms (encoding bottleneck) |
-| **Query: "AI role"** matches "Machine Learning Engineer" | ❌ 0 overlap | ✅ score ≈ 0.78 |
-| **Query: "learn python"** matches "Programming Fundamentals" | ❌ 0 overlap | ✅ score ≈ 0.72 |
+| **Example: "AI role" vs "Machine Learning Engineer"** | No shared words, so no match | Close in embedding space, can match |
+| **Example: "learn python" vs "Programming Fundamentals"** | No shared words, so no match | Close in embedding space, can match |
 | **Cold start (new document)** | Re-index term frequencies | Re-embed + `index.add()` |
 | **Infrastructure** | In-memory dict | FAISS flat index on disk |
 
-**Conclusion**: Dense retrieval dominates in recall for paraphrase/synonym queries at the cost of ~30–80 ms encoding latency per query, vs < 1 ms for TF-IDF. For this corpus size, that trade-off is acceptable for all interactive use cases.
+**Takeaway**: dense retrieval can match paraphrases and synonyms that keyword search misses, at a cost of ~30–80 ms per query to encode it (vs < 1 ms for TF-IDF). That's fine for interactive search at this size. This is a qualitative comparison: recall wasn't measured, because the datasets have no relevance labels (see §6, Limitations).
 
 ---
 
