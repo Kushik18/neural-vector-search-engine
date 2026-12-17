@@ -1,0 +1,70 @@
+{
+  "courses-recommend": {
+    "docs": 3672,
+    "queries": 1000,
+    "results": [
+      {
+        "retriever": "Random",
+        "P@10": 0.2787,
+        "MRR": 0.4779,
+        "nDCG@10": 0.2788,
+        "ms/query": 0.094
+      },
+      {
+        "retriever": "TF-IDF",
+        "P@10": 0.7819,
+        "MRR": 0.9102,
+        "nDCG@10": 0.7982,
+        "ms/query": 0.088
+      },
+      {
+        "retriever": "BM25",
+        "P@10": 0.8089,
+        "MRR": 0.9277,
+        "nDCG@10": 0.8266,
+        "ms/query": 3.397
+      },
+      {
+        "retriever": "all-MiniLM-L6-v2",
+        "P@10": 0.9562,
+        "MRR": 0.9821,
+        "nDCG@10": 0.9595,
+        "ms/query": 4.36
+      }
+    ]
+  },
+  "jobs-search": {
+    "docs": 1041,
+    "queries": 896,
+    "results": [
+      {
+        "retriever": "Random",
+        "P@10": 0.2567,
+        "MRR": 0.4586,
+        "nDCG@10": 0.2581,
+        "ms/query": 0.049
+      },
+      {
+        "retriever": "TF-IDF",
+        "P@10": 0.583,
+        "MRR": 0.7889,
+        "nDCG@10": 0.6026,
+        "ms/query": 1.025
+      },
+      {
+        "retriever": "BM25",
+        "P@10": 0.557,
+        "MRR": 0.7886,
+        "nDCG@10": 0.5804,
+        "ms/query": 153.117
+      },
+      {
+        "retriever": "all-MiniLM-L6-v2",
+        "P@10": 0.5838,
+        "MRR": 0.7962,
+        "nDCG@10": 0.6041,
+        "ms/query": 32.509
+      }
+    ]
+  }
+}
