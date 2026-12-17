@@ -3,4 +3,6 @@ numpy
 sentence-transformers
 faiss-cpu
 scikit-learn
+rank-bm25
 tqdm
+pytest

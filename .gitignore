@@ -29,3 +29,6 @@ indexes/*.pkl
 
 # Run logs
 *.log
+
+# Test cache
+.pytest_cache/
