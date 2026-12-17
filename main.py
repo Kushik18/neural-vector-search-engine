@@ -7,7 +7,7 @@ Usage:
     python main.py
 
 Modes:
-    1) Demo Mode   -- runs preset searches, recommendations, and evaluation
+    1) Demo Mode   -- runs preset searches and recommendations
     2) Interactive  -- free-form search & recommend via CLI
 """
 
@@ -31,7 +31,6 @@ if ROOT_DIR not in sys.path:
 from src.preprocessing import preprocess_all
 from src.index_builder import build_all_indexes
 from src.search_engine_core import search, recommend, print_results
-from src.evaluation import evaluate_all
 
 
 # ======================================================================
@@ -84,7 +83,7 @@ def setup_pipeline() -> tuple:
 # ======================================================================
 
 def run_demo(data: dict, indexes: dict) -> None:
-    """Run preset demo searches, recommendations, and evaluation."""
+    """Run preset demo searches and recommendations."""
 
     # Demo Search
     print("\n>> PHASE 4: Demo Search")
@@ -113,9 +112,7 @@ def run_demo(data: dict, indexes: dict) -> None:
         except Exception as e:
             print(f"  [{domain}] Recommendation error: {e}")
 
-    # Evaluation
-    print("\n>> PHASE 6: Evaluation (Self-Retrieval)")
-    evaluate_all(data, batch_size=64)
+    print("\n  For labelled retrieval metrics, run: python benchmark.py")
 
     print("\n" + "=" * 60)
     print("  Demo complete!")
@@ -270,7 +267,7 @@ def main():
     print("\n" + "=" * 60)
     print("  Setup complete! Choose a mode:")
     print("=" * 60)
-    print("  1) Demo Mode       (preset searches + evaluation)")
+    print("  1) Demo Mode       (preset searches + recommendations)")
     print("  2) Interactive CLI  (free-form search & recommend)")
     print("=" * 60)
 
